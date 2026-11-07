@@ -90,14 +90,13 @@ int main() {
 
         *DFILE = screen_top;
 
-        uchar *ps = src, *pd = dst + 1;
-        uchar sum = *ps + *(ps + 1) + *(ps + 2);
+        uchar *ps1 = src, *ps2 = ps1 + 3, *pd = dst + 1;
+        uchar sum = *ps1 + *(ps1 + 1) + *(ps1 + 2);
         // 3. Calculate the NEXT generation
         for (x = 0; x < WIDTH; x++) {
             *pd++ = rule[sum];
-            sum -= *ps;
-            sum += *(ps + 3);
-            ++ps;
+            sum -= *ps1++;
+            sum += *ps2++;
         }
         dst[0] = dst[WIDTH];
         dst[WIDTH + 1] = dst[1];
