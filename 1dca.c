@@ -1,11 +1,13 @@
 #if 0
-zcc +zx81 -create-app -o build/1dca.bin "$0"; exit
+zcc +zx81 -create-app -Cz--fast -o build/1dca.bin "$0"; exit
 #endif
 
 #include <stdlib.h>
 #include <string.h>
 #include <input.h>
 #include <intrinsic.h>
+
+#define SWAP(a, b) uchar *tmp = a; a = b; b = tmp
 
 #define WIDTH 32
 #define HEIGHT 24
@@ -99,13 +101,11 @@ int main() {
         }
         dst[0] = dst[WIDTH];
         dst[WIDTH + 1] = dst[1];
-
-        // Pointer swap for cellular buffer
-        tmp = src; src = dst; dst = tmp;
+        SWAP(src, dst);
 
         // When the viewport completes its pass through the first 24 lines, 
-        // it instantly jumps back to 0. Because of our dual-writing mirror above,
-        // row 0-22 already contain the preceding partial page history perfectly intact!
+        // it instantly jumps back to 1. Because of our dual-writing mirror above,
+        // row 1-23 already contain the preceding partial page history perfectly intact!
         if (++viewport_line > HEIGHT + 1) {
             viewport_line = 1;
         }
