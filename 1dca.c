@@ -2,10 +2,8 @@
 zcc +zx81 -create-app -o build/1dca.bin "$0"; exit
 #endif
 
-#include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
-#include <zx81.h>
 #include <input.h>
 #include <intrinsic.h>
 
@@ -38,6 +36,7 @@ const uchar char_map[] =
     // {0x00, 0x34, 0x1c};
 
 void init_automata() {
+    srand(*((unsigned int *) 0x4034));
     int i;
     for (i = 0; i < WIDTH; i++) {
         src[i] = rand() % 3;
