@@ -28,10 +28,11 @@ uchar buffer2[WIDTH + 2];
 uchar *src = buffer1;
 uchar *dst = buffer2;
 
-const uchar rule[] = 
-    // {0, 2, 0, 2, 1, 0, 2}; // Wolfram 1599 rule
-    // {0, 2, 0, 1, 1, 1, 2}; // Wolfram 1815 rule
-    {0, 0, 1, 2, 0, 2, 2}; // Wolfram 2007 rule
+uchar rules[][7] = {
+    {0, 2, 0, 2, 1, 0, 2}, // Wolfram 1599 rule
+    {0, 2, 0, 1, 1, 1, 2}, // Wolfram 1815 rule
+    {0, 0, 1, 2, 0, 2, 2}  // Wolfram 2007 rule
+};
 
 const uchar char_map[] = 
     {CHAR0, CHAR1, CHAR2};
@@ -64,6 +65,7 @@ int main() {
     unsigned int sum;
     uchar *tmp;
     uchar *original_dfile = *DFILE;
+    uchar *rule = rules[0];
     
     // We track everything relative to our current scrolling viewport index (0 to 23)
     int viewport_line = 1;                 
@@ -72,8 +74,12 @@ int main() {
     init_automata();
 
     while (1) {
-        if (in_Inkey() == ' ') {
+
+        unsigned int key = in_Inkey();
+        if (key == ' ') {
             break; 
+        } else if ('1' <= key && key < '1' + sizeof(rules) / sizeof(rules[0])) {
+            rule = rules[key - '1'];
         }
 
         uchar *screen_top = &big_dfile[viewport_line * ROW_BYTES];
