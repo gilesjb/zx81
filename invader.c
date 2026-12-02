@@ -124,7 +124,7 @@ int main() {
         unsigned char frame = flip(dfiles[ibuf] + y + 1);
 
         ibuf ^= 1;
-        if ((frame & 0x07) == 0) {
+        if ((frame & 0x03) == 0) {
             ibuf ^= 2;
         }
 
