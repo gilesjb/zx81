@@ -296,9 +296,24 @@ static void crash(void) {
     }
 }
 
+/* Nonzero while any key is down. in_Inkey() returns 0 when two or more
+ * keys are held, so it cannot tell "all released" from "several held".
+ * Reading port $FE with A = 0 selects every keyboard half-row at once
+ * (as in_WaitForNoKey does); a 0 bit means a key is down. */
+static uchar any_key(void) {
+#asm
+    xor  a
+    in   a, ($fe)
+    cpl
+    and  $1f
+    ld   l, a
+    ld   h, 0
+#endasm
+}
+
 static void wait_any_key(void) {
-    while (in_Inkey()) frame_wait();     /* release first */
-    while (!in_Inkey()) frame_wait();
+    while (any_key()) frame_wait();      /* release every key first */
+    while (!any_key()) frame_wait();
 }
 
 #ifdef MEASURE
