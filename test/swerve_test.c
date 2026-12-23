@@ -94,6 +94,74 @@ static void test_seg_max_shrinks(void) {
     CHECK(track_seg_max(CURV_MAX) >= SEG_MIN);
 }
 
+/* ---- slopes ---- */
+static void fill(int8_t *curv, int8_t v) {
+    uint8_t k;
+    for (k = 0; k < DEPTH; k++) curv[k] = v;
+}
+
+static void test_straight_is_base(void) {
+    int8_t curv[DEPTH];
+    uint8_t s[DEPTH], k, ok = 1;
+    fill(curv, 0);
+    build_slopes(curv, s);
+    for (k = 0; k < DEPTH; k++) if (s[k] != base_slope[k]) ok = 0;
+    CHECK(ok);
+}
+
+/* Check the two hardware/safety invariants for one curvature pattern. */
+static uint8_t invariants_hold(const int8_t *curv) {
+    uint8_t s[DEPTH], pos[ROWS], b, l, k;
+    build_slopes(curv, s);
+    for (k = 0; k < DEPTH; k++) if (s[k] > S_MAX) return 0;
+    for (b = 0; b < BUFFERS; b++) {
+        row_pos(s, row_offsets[b], pos);
+        for (l = 0; l + 1 < ROWS; l++)
+            if (pos[l + 1] > pos[l] + LINE_SLACK) return 0;  /* <= 32 chars */
+        if (pos[CAR_ROW] >= ROAD_L || pos[CAR_ROW + 1] >= ROAD_L) return 0;
+    }
+    return 1;
+}
+
+static void test_invariants_extremes(void) {
+    int8_t curv[DEPTH];
+    uint8_t k;
+    fill(curv, CURV_MAX);           CHECK(invariants_hold(curv));
+    fill(curv, -CURV_MAX);          CHECK(invariants_hold(curv));
+    for (k = 0; k < DEPTH; k++) curv[k] = (k & 1) ? CURV_MAX : -CURV_MAX;
+    CHECK(invariants_hold(curv));
+    for (k = 0; k < DEPTH; k++) curv[k] = (k < 4) ? CURV_MAX : -CURV_MAX;
+    CHECK(invariants_hold(curv));
+    for (k = 0; k < DEPTH; k++) curv[k] = (k < 4) ? -CURV_MAX : CURV_MAX;
+    CHECK(invariants_hold(curv));
+}
+
+static void test_invariants_generated(void) {
+    static track_t t;
+    uint16_t n;
+    uint8_t ok = 1;
+    track_init(&t, SEED);
+    for (n = 0; n < 20000; n++) {
+        track_step(&t);
+        if (!invariants_hold(t.curv)) ok = 0;
+    }
+    CHECK(ok);
+}
+
+static void test_curves_bend_both_ways(void) {
+    int8_t curv[DEPTH];
+    uint8_t s[DEPTH];
+    fill(curv, CURV_MAX);  build_slopes(curv, s);
+    CHECK(s[DEPTH - 1] > base_slope[DEPTH - 1]);
+    fill(curv, -CURV_MAX); build_slopes(curv, s);
+    CHECK(s[DEPTH - 1] < base_slope[DEPTH - 1]);
+}
+
+static void test_road_constants(void) {
+    CHECK(ROAD_R <= 31);
+    CHECK(ROAD_L <= ROAD_MID && ROAD_MID <= ROAD_R - CAR_W);
+}
+
 
 int main(void) {
     test_zx_text();
@@ -102,6 +170,11 @@ int main(void) {
     test_track_repeatable();
     test_track_runway_and_bounds();
     test_seg_max_shrinks();
+    test_straight_is_base();
+    test_invariants_extremes();
+    test_invariants_generated();
+    test_curves_bend_both_ways();
+    test_road_constants();
     if (failures) { printf("%d FAILED\n", failures); return 1; }
     printf("ALL PASS\n");
     return 0;

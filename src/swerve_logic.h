@@ -126,4 +126,62 @@ static void track_step(track_t *t) {
     }
 }
 
+/* ---- car / road (tuning) ------------------------------------------------ */
+#define CAR_W       3
+#define ROAD_L      6   /* must exceed the highest pos[] at the car rows     */
+#define ROAD_R      29  /* must be <= 31                                     */
+#define ROAD_MID    16
+
+/* "Straight road" newline position per depth: rises with depth, so row
+ * positions fall going down the screen (the line limit is one-sided). */
+static const uint8_t base_slope[DEPTH] = {
+    0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15
+};
+
+/* Depth entry used by each screen row (top to bottom), one row per buffer.
+ * Staggered by one depth unit so that cycling the buffers shows motion. */
+#define BUFFERS 3
+#define CAR_ROW 7       /* car occupies rows CAR_ROW and CAR_ROW + 1       */
+static const uint8_t row_offsets[BUFFERS][ROWS] = {
+    {13, 13, 13, 10, 7, 7, 4, 1, 1},
+    {15, 15, 12,  9, 9, 6, 3, 3, 0},
+    {14, 14, 11, 11, 8, 5, 5, 2, 0}
+};
+
+/* Reference implementation: the definition of the slope table. Used on
+ * the host, and on the Z80 by the tests to check build_slopes(). */
+static void build_slopes_ref(const int8_t *curv, uint8_t *s) {
+    int16_t d = 0, bend = 0, v;
+    uint8_t k;
+    for (k = 0; k < DEPTH; k++) {
+        d += curv[k];
+        bend += d;
+        v = (int16_t)base_slope[k] + (bend >> FP);
+        if (v < 0) v = 0;
+        if (v > S_MAX) v = S_MAX;
+        s[k] = (uint8_t)v;
+    }
+}
+
+/* Replaced by a Z80 assembly version on sccz80 in the next task. */
+#define build_slopes build_slopes_ref
+
+/* Working variables are file-static: sccz80 reaches statics directly but
+ * stack locals through library calls (several times slower). */
+static const uint8_t *rp_s, *rp_o;
+static uint8_t *rp_pos;
+static uint8_t rp_l, rp_p, rp_lim;
+
+static void row_pos(const uint8_t *s, const uint8_t *offs, uint8_t *pos) {
+    rp_s = s; rp_o = offs; rp_pos = pos;
+    rp_p = rp_s[*rp_o++];
+    *rp_pos++ = rp_p;
+    for (rp_l = ROWS - 1; rp_l; rp_l--) {
+        rp_lim = (uint8_t)(rp_p + LINE_SLACK);
+        rp_p = rp_s[*rp_o++];
+        if (rp_p > rp_lim) rp_p = rp_lim;
+        *rp_pos++ = rp_p;
+    }
+}
+
 #endif
