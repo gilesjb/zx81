@@ -241,3 +241,43 @@ Measured with `z88dk-ticks` while prototyping. Full details are in
 - When a newline moves away, the scenery byte under it is restored from a `const` art template.
   `driver.c` erased that scenery permanently.
 - Curvature units are fixed: `FP = 6`, `CURV_MAX = 7`, `base_slope[k] = k`, `ROAD_L = 6`, `ROAD_R = 29`.
+
+## Measured results (Task 7, 2026-12-22)
+
+Measured on the eighty-three emulator (16K RAM, edition 3 ROM, SLOW mode), driven
+through its `e83_mcp` server.
+
+- **Frame budget:** the MEASURE build shows 157 frames per 100 steps before the
+  fixes below and 169 after them. That is within the 200 allowed by
+  STEP_FRAMES_MIN = 2, so top speed really is 2 frames per step.
+- **Throttle:** 25 steps per 100 frames at SPEED_MIN and 50 at SPEED_MAX. Q and
+  A switch between them.
+- **Game states:** the game starts on GAME OVER. Crashes flash the car and take
+  a life, and the third crash shows GAME OVER. A key restarts the same seeded
+  road.
+- **Sharpest bends:** a test build with CMAX_START = 7 and crashes turned off
+  ran past the steepest bend in each direction (horizon slope 27 and 0). The
+  display stayed intact: no wrapped or extra rows.
+
+### Changes made after playtesting (user-approved, commit 92b2c75)
+
+- **Car halves aligned.** The bottom half is shifted by
+  `pos[CAR_ROW+1] - pos[CAR_ROW]` so it sits under the top half. Before this
+  it could sit up to 3 columns off.
+- **Drift direction.** Drift used to pull the car inward. It now pushes
+  outward (`rx + steer + whole`).
+- **Steady car column.** `rx` is now a steady screen position, drawn at
+  `rx - CAR_REF + pos[CAR_ROW]` (CAR_REF = 2) in each buffer. In road
+  coordinates the car used to jump 1–2 columns every frame as the three
+  buffers took turns. The safety test checks `car_fits` at both road edges.
+- **Sharper early curves.** CMAX_START went from 2 to 4.
+
+### Known, accepted
+
+- **Crash edges don't match the posts.** In some buffers the roadside posts in
+  the car's rows sit inside the crash edges. The car can overlap a post before
+  it crashes, and the XOR shows stray glyphs while they overlap. The user
+  chose to keep ROAD_L, ROAD_MID and ROAD_R as they are for now.
+- **Steering with the throttle held is untested.** The emulator tool holds
+  only one non-SHIFT key at a time. Q/A and O/P are on different keyboard
+  rows, and `in_KeyPressed` reads each key separately.
