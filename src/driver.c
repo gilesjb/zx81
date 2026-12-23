@@ -3,8 +3,6 @@ zcc +zx81 -create-app -o build/driver.bin "$0"; exit
 #endif
 
 #include <zx81.h>
-#include <string.h>
-#include <stdlib.h>
 #include <input.h>
 #include <intrinsic.h>
 
@@ -17,7 +15,6 @@ zcc +zx81 -create-app -o build/driver.bin "$0"; exit
 #define G X(0x08) // grey square
 #define U X(0x0a) // upper half grey
 #define D X(0x09) // bottom half grey
-#define A X(0x26) // 'A'
 #define E X(0x14) // '='
 #define LETTER(c) X(0x26 + (c - 'A'))
 
@@ -65,8 +62,6 @@ uchar buffer2[] = { TOP SCREEN2 TAIL };
 #undef X
 #define X(c) c
 
-#define FP 6 // number of fixed point bits
-
 uchar *buffers[] = {buffer0, buffer1, buffer2};
 
 // offsets of screen buffer lines into slope array
@@ -92,8 +87,6 @@ uchar *curves[] = {straight_left, straight_left1, straight_center, straight_righ
 uchar *slopes[] = {straight_right, straight_right, straight_right};
 uchar carxs[] = {20, 20, 20};
 
-#define LAST_LINE(buf) (buf + 15 + 8 * 33)
-
 uchar **DFILE = (uchar **)0x400C;
 uchar *FRAME = (uchar *) 0x4034;
 
@@ -106,8 +99,6 @@ void flip(uchar *frame, uchar skip) {
 }
 
 void main() {
-    unsigned int left_key = in_LookupKey('O');
-    unsigned int right_key = in_LookupKey('P');
     uchar delay = 2;
 
     uchar carx = carxs[0];
