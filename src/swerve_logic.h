@@ -163,8 +163,60 @@ static void build_slopes_ref(const int8_t *curv, uint8_t *s) {
     }
 }
 
-/* Replaced by a Z80 assembly version on sccz80 in the next task. */
+#if defined(__SCCZ80)
+/* Hot path, once per step: hand-written Z80 (sccz80 C costs ~15k T-states,
+ * more than a SLOW-mode frame). Same result as build_slopes_ref().
+ * Uses A, BC, DE, HL only: IX, IY and AF' belong to the ZX81 display.
+ * Assumes FP == 6, S_MAX == 30, DEPTH == 16, |d| <= 127 (CURV_MAX <= 7). */
+static const int8_t *bs_c;
+static const uint8_t *bs_b;
+static uint8_t *bs_s;
+
+static void build_slopes(const int8_t *curv, uint8_t *s) {
+    bs_c = curv; bs_b = base_slope; bs_s = s;
+#asm
+    ld   de,(_bs_c)     ; DE = curv pointer
+    ld   hl,0           ; HL = bend
+    ld   c,l            ; C  = d
+    ld   b,16           ; DEPTH
+.bs_loop
+    ld   a,(de)
+    inc  de
+    add  a,c            ; d += curv[k]
+    ld   c,a
+    push de
+    ld   e,a            ; DE = (int16) d
+    rla
+    sbc  a,a
+    ld   d,a
+    add  hl,de          ; bend += d
+    push hl
+    add  hl,hl
+    add  hl,hl          ; H = bend >> 6
+    ld   a,h
+    ld   hl,(_bs_b)
+    add  a,(hl)         ; v = base[k] + (bend >> 6)
+    inc  hl
+    ld   (_bs_b),hl
+    jp   p,bs_pos
+    xor  a              ; v < 0 -> 0
+.bs_pos
+    cp   31
+    jr   c,bs_ok
+    ld   a,30           ; v > S_MAX -> S_MAX
+.bs_ok
+    ld   hl,(_bs_s)
+    ld   (hl),a
+    inc  hl
+    ld   (_bs_s),hl
+    pop  hl
+    pop  de
+    djnz bs_loop
+#endasm
+}
+#else
 #define build_slopes build_slopes_ref
+#endif
 
 /* Working variables are file-static: sccz80 reaches statics directly but
  * stack locals through library calls (several times slower). */

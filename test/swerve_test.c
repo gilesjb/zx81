@@ -163,6 +163,32 @@ static void test_road_constants(void) {
 }
 
 
+/* build_slopes (asm on the Z80) must equal the C reference exactly. */
+static uint8_t same_as_ref(const int8_t *curv) {
+    uint8_t s1[DEPTH], s2[DEPTH], k;
+    build_slopes(curv, s1);
+    build_slopes_ref(curv, s2);
+    for (k = 0; k < DEPTH; k++) if (s1[k] != s2[k]) return 0;
+    return 1;
+}
+
+static void test_build_slopes_matches_ref(void) {
+    static track_t t;
+    int8_t curv[DEPTH];
+    uint16_t n;
+    uint8_t k, ok = 1;
+    fill(curv, CURV_MAX);  CHECK(same_as_ref(curv));
+    fill(curv, -CURV_MAX); CHECK(same_as_ref(curv));
+    for (k = 0; k < DEPTH; k++) curv[k] = (k & 1) ? CURV_MAX : -CURV_MAX;
+    CHECK(same_as_ref(curv));
+    track_init(&t, SEED);
+    for (n = 0; n < 20000; n++) {
+        track_step(&t);
+        if (!same_as_ref(t.curv)) ok = 0;
+    }
+    CHECK(ok);
+}
+
 int main(void) {
     test_zx_text();
     test_score();
@@ -175,6 +201,7 @@ int main(void) {
     test_invariants_generated();
     test_curves_bend_both_ways();
     test_road_constants();
+    test_build_slopes_matches_ref();
     if (failures) { printf("%d FAILED\n", failures); return 1; }
     printf("ALL PASS\n");
     return 0;
