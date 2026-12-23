@@ -103,7 +103,7 @@ static const uchar *arts[BUFFERS] = { art0, art1, art2 };
 static uchar buf0[BUF_LEN], buf1[BUF_LEN], buf2[BUF_LEN];
 static uchar *buffers[BUFFERS] = { buf0, buf1, buf2 };
 static uchar pos_rec[BUFFERS][ROWS];  /* newline positions last drawn     */
-static uchar rx_rec[BUFFERS];         /* car position last drawn, 0: none */
+static uchar rx_rec[BUFFERS];         /* car byte last drawn, 0: none     */
 static uchar cur;                     /* buffer on screen                 */
 
 static track_t track;
@@ -132,14 +132,18 @@ static void init_buffer(uchar *buf, const uchar *art) {
     buf[BUF_LEN - 1] = NL;
 }
 
-static void car_xor(uchar *op, uchar x) {
-    xor3(op + SLOT * CAR_ROW + x, CAR_T0, CAR_T1, CAR_T0);
-    xor3(op + SLOT * (CAR_ROW + 1) + x, CAR_B0, CAR_B1, CAR_B0);
+/* pos: the newline positions the buffer has (or had) when the car is
+ * drawn (or erased); the bottom half is shifted to sit under the top. */
+static void car_xor(uchar *op, uchar x, const uchar *pos) {
+    uchar *top = op + SLOT * CAR_ROW + x;
+    xor3(top, CAR_T0, CAR_T1, CAR_T0);
+    xor3(top + SLOT + car_shear(pos), CAR_B0, CAR_B1, CAR_B0);
 }
 
-static void car_flash(uchar *op, uchar x) {
-    xor3(op + SLOT * CAR_ROW + x, FLASH, FLASH, FLASH);
-    xor3(op + SLOT * (CAR_ROW + 1) + x, FLASH, FLASH, FLASH);
+static void car_flash(uchar *op, uchar x, const uchar *pos) {
+    uchar *top = op + SLOT * CAR_ROW + x;
+    xor3(top, FLASH, FLASH, FLASH);
+    xor3(top + SLOT + car_shear(pos), FLASH, FLASH, FLASH);
 }
 
 /* Bring buffer i up to date with slopes[], rx and hud[]. It is not on
@@ -151,7 +155,7 @@ static void draw_buffer(uchar i) {
     uchar *old = pos_rec[i];
     uchar l, o, n, v;
 
-    if (rx_rec[i]) car_xor(op, rx_rec[i]);
+    if (rx_rec[i]) car_xor(op, rx_rec[i], old);
 
     row_pos(slopes, row_offsets[i], newpos);
     for (l = 0; l < ROWS; l++) {
@@ -166,8 +170,8 @@ static void draw_buffer(uchar i) {
         row += SLOT;
     }
 
-    car_xor(op, (uchar)rx);
-    rx_rec[i] = (uchar)rx;
+    rx_rec[i] = car_byte(rx, old);         /* old[] now holds newpos */
+    car_xor(op, rx_rec[i], old);
 
     memcpy(buffers[i] + 1, hud, HUD_LEN);
 }
@@ -287,7 +291,7 @@ static uchar step(void) {
 static void crash(void) {
     uchar t, f;
     for (t = 0; t < FLASH_TOGGLES; t++) {
-        car_flash(buffers[cur] + SCENE_OFS, rx_rec[cur]);
+        car_flash(buffers[cur] + SCENE_OFS, rx_rec[cur], pos_rec[cur]);
         for (f = 0; f < FLASH_FRAMES; ) f += frame_wait();
     }
 }

@@ -59,7 +59,7 @@ static void score_inc(uint8_t *d) {
 #define SEED        0xACE1u
 #define SEG_MIN     8
 #define SEG_MAX     40
-#define CMAX_START  2
+#define CMAX_START  4
 #define CURV_MAX    7   /* keeps |d| <= 16 * 7 = 112: fits int8 in the asm */
 #define LEVEL_STEPS 256
 #define RUNWAY      32  /* straight steps at the start of every run          */
@@ -240,7 +240,8 @@ static void row_pos(const uint8_t *s, const uint8_t *offs, uint8_t *pos) {
 
 /* ---- car ---------------------------------------------------------------- */
 /* New road position after one step of steering and drift. *drift keeps the
- * fractional part between steps. Outward direction: see swerve.c tuning. */
+ * fractional part between steps. Drift pushes the car outward: positive
+ * curvature bends the road left on screen, so it moves the car right. */
 static int16_t car_update(int16_t rx, int8_t steer, int8_t curv0,
                           uint8_t speed, int16_t *drift) {
     int16_t whole;
@@ -248,11 +249,36 @@ static int16_t car_update(int16_t rx, int8_t steer, int8_t curv0,
     /* truncate toward zero so left and right curves drift alike */
     whole = (*drift < 0) ? -((-*drift) >> DRIFT_FP) : (*drift >> DRIFT_FP);
     *drift -= whole << DRIFT_FP;
-    return rx + steer - whole;
+    return rx + steer + whole;
 }
 
 static uint8_t car_offroad(int16_t rx) {
     return rx < ROAD_L || rx > ROAD_R - CAR_W;
+}
+
+/* Offset of the car's bottom half from directly below its top half. Rows
+ * CAR_ROW and CAR_ROW + 1 can have different newline positions; shifting
+ * by their difference puts the bottom half under the top half on screen. */
+static int8_t car_shear(const uint8_t *pos) {
+    return (int8_t)(pos[CAR_ROW + 1] - pos[CAR_ROW]);
+}
+
+/* rx is a steady screen position: the byte the car's top half is drawn at
+ * in a buffer is rx moved by that buffer's newline position in CAR_ROW,
+ * relative to CAR_REF. Without this the car shifts by a column or two
+ * every frame as the three buffers (with different newlines) take turns. */
+#define CAR_REF 2
+static uint8_t car_byte(int16_t rx, const uint8_t *pos) {
+    return (uint8_t)(rx - CAR_REF + pos[CAR_ROW]);
+}
+
+/* 1 if a car at road position rx lies wholly after the newline of both its
+ * rows and inside their 32-byte slots, for the newline positions pos. */
+static uint8_t car_fits(int16_t rx, const uint8_t *pos) {
+    int16_t top = rx - CAR_REF + pos[CAR_ROW];
+    int16_t bot = top + car_shear(pos);
+    return top > pos[CAR_ROW] && top + CAR_W - 1 <= 31 &&
+           bot > pos[CAR_ROW + 1] && bot + CAR_W - 1 <= 31;
 }
 
 /* XOR a 3-byte pattern into the car's place in one row slot. */

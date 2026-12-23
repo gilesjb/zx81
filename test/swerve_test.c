@@ -119,6 +119,9 @@ static uint8_t invariants_hold(const int8_t *curv) {
         for (l = 0; l + 1 < ROWS; l++)
             if (pos[l + 1] > pos[l] + LINE_SLACK) return 0;  /* <= 32 chars */
         if (pos[CAR_ROW] >= ROAD_L || pos[CAR_ROW + 1] >= ROAD_L) return 0;
+        /* both car halves, at either road edge, sit after their row's
+         * newline and inside the 32-byte slot */
+        if (!car_fits(ROAD_L, pos) || !car_fits(ROAD_R - CAR_W, pos)) return 0;
     }
     return 1;
 }
@@ -199,13 +202,13 @@ static void test_car_update(void) {
     /* 7*16 = 112 per step; 256 per column: column moves on 3rd step */
     rx = car_update(rx, 0, 7, 16, &drift); CHECK(rx == ROAD_MID && drift == 112);
     rx = car_update(rx, 0, 7, 16, &drift); CHECK(rx == ROAD_MID && drift == 224);
-    rx = car_update(rx, 0, 7, 16, &drift); CHECK(rx == ROAD_MID - 1 && drift == 80);
+    rx = car_update(rx, 0, 7, 16, &drift); CHECK(rx == ROAD_MID + 1 && drift == 80);
     drift = 0;
     rx = car_update(ROAD_MID, 0, -7, 16, &drift);
     CHECK(rx == ROAD_MID && drift == -112);   /* symmetric with +7 */
     rx = car_update(rx, 0, -7, 16, &drift);
     rx = car_update(rx, 0, -7, 16, &drift);
-    CHECK(rx == ROAD_MID + 1 && drift == -80);
+    CHECK(rx == ROAD_MID - 1 && drift == -80);
 }
 
 static void test_offroad(void) {
