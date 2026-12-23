@@ -34,10 +34,74 @@ static void test_score(void) {
     for (n = 0; n < SCORE_DIGITS; n++) CHECK(d[n] == ZX_9);  /* saturates */
 }
 
+/* ---- RNG and track ---- */
+static void test_rng_repeatable(void) {
+    uint16_t a[8], st;
+    uint8_t i;
+    st = rng_seed(SEED);
+    for (i = 0; i < 8; i++) a[i] = rng_next(&st);
+    st = rng_seed(SEED);
+    for (i = 0; i < 8; i++) CHECK(rng_next(&st) == a[i]);
+    st = rng_seed(SEED + 1);
+    CHECK(rng_next(&st) != a[0]);
+    st = rng_seed(0);                  /* 0 would lock xorshift at 0 */
+    CHECK(rng_next(&st) != 0);
+}
+
+static void test_track_repeatable(void) {
+    static track_t t1, t2;
+    uint16_t n;
+    uint8_t k, same = 1;
+    track_init(&t1, SEED);
+    track_init(&t2, SEED);
+    for (n = 0; n < 2000; n++) { track_step(&t1); track_step(&t2); }
+    for (k = 0; k < DEPTH; k++) if (t1.curv[k] != t2.curv[k]) same = 0;
+    CHECK(same);
+    track_init(&t2, SEED + 1);
+    for (n = 0; n < 2000; n++) track_step(&t2);
+    same = 1;
+    for (k = 0; k < DEPTH; k++) if (t1.curv[k] != t2.curv[k]) same = 0;
+    CHECK(!same);
+}
+
+static void test_track_runway_and_bounds(void) {
+    static track_t t;
+    uint16_t n;
+    uint8_t ok = 1, saw_curve = 0, saw_left = 0, saw_right = 0;
+    track_init(&t, SEED);
+    for (n = 0; n < RUNWAY - DEPTH; n++) track_step(&t);
+    for (n = 0; n < DEPTH; n++) if (t.curv[n] != 0) ok = 0;
+    CHECK(ok);                          /* runway is straight */
+    ok = 1;
+    for (n = 0; n < 20000; n++) {
+        int8_t c;
+        track_step(&t);
+        c = t.curv[DEPTH - 1];
+        if (c > (int8_t)t.cmax || c < -(int8_t)t.cmax) ok = 0;
+        if (t.cmax > CURV_MAX) ok = 0;
+        if (c) saw_curve = 1;
+        if (c < 0) saw_left = 1;
+        if (c > 0) saw_right = 1;
+    }
+    CHECK(ok);
+    CHECK(saw_curve && saw_left && saw_right);
+    CHECK(t.cmax == CURV_MAX);          /* 20000 steps reaches max level */
+}
+
+static void test_seg_max_shrinks(void) {
+    CHECK(track_seg_max(CMAX_START) == SEG_MAX);
+    CHECK(track_seg_max(CURV_MAX) < SEG_MAX);
+    CHECK(track_seg_max(CURV_MAX) >= SEG_MIN);
+}
+
 
 int main(void) {
     test_zx_text();
     test_score();
+    test_rng_repeatable();
+    test_track_repeatable();
+    test_track_runway_and_bounds();
+    test_seg_max_shrinks();
     if (failures) { printf("%d FAILED\n", failures); return 1; }
     printf("ALL PASS\n");
     return 0;
