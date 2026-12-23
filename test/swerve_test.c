@@ -189,6 +189,43 @@ static void test_build_slopes_matches_ref(void) {
     CHECK(ok);
 }
 
+/* ---- car ---- */
+static void test_car_update(void) {
+    int16_t drift = 0, rx = ROAD_MID;
+    rx = car_update(rx, 1, 0, 16, &drift);
+    CHECK(rx == ROAD_MID + 1 && drift == 0);
+    rx = car_update(rx, -1, 0, 16, &drift);
+    CHECK(rx == ROAD_MID);
+    /* 7*16 = 112 per step; 256 per column: column moves on 3rd step */
+    rx = car_update(rx, 0, 7, 16, &drift); CHECK(rx == ROAD_MID && drift == 112);
+    rx = car_update(rx, 0, 7, 16, &drift); CHECK(rx == ROAD_MID && drift == 224);
+    rx = car_update(rx, 0, 7, 16, &drift); CHECK(rx == ROAD_MID - 1 && drift == 80);
+    drift = 0;
+    rx = car_update(ROAD_MID, 0, -7, 16, &drift);
+    CHECK(rx == ROAD_MID && drift == -112);   /* symmetric with +7 */
+    rx = car_update(rx, 0, -7, 16, &drift);
+    rx = car_update(rx, 0, -7, 16, &drift);
+    CHECK(rx == ROAD_MID + 1 && drift == -80);
+}
+
+static void test_offroad(void) {
+    CHECK(car_offroad(ROAD_L - 1));
+    CHECK(!car_offroad(ROAD_L));
+    CHECK(!car_offroad(ROAD_R - CAR_W));
+    CHECK(car_offroad(ROAD_R - CAR_W + 1));
+    CHECK(car_offroad(-5));
+}
+
+static void test_xor_even_toggles_restore(void) {
+    uint8_t b[3] = {0x09, 0x14, 0x80};
+    uint8_t i;
+    for (i = 0; i < 10; i++) xor3(b, 0x80, 0x80, 0x80);
+    CHECK(b[0] == 0x09 && b[1] == 0x14 && b[2] == 0x80);
+    xor3(b, 0x09, 0x14, 0x09);
+    xor3(b, 0x09, 0x14, 0x09);
+    CHECK(b[0] == 0x09 && b[1] == 0x14 && b[2] == 0x80);
+}
+
 int main(void) {
     test_zx_text();
     test_score();
@@ -202,6 +239,9 @@ int main(void) {
     test_curves_bend_both_ways();
     test_road_constants();
     test_build_slopes_matches_ref();
+    test_car_update();
+    test_offroad();
+    test_xor_even_toggles_restore();
     if (failures) { printf("%d FAILED\n", failures); return 1; }
     printf("ALL PASS\n");
     return 0;

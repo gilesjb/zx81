@@ -236,4 +236,28 @@ static void row_pos(const uint8_t *s, const uint8_t *offs, uint8_t *pos) {
     }
 }
 
+#define DRIFT_FP    8   /* drift fraction bits: 256 = one column           */
+
+/* ---- car ---------------------------------------------------------------- */
+/* New road position after one step of steering and drift. *drift keeps the
+ * fractional part between steps. Outward direction: see swerve.c tuning. */
+static int16_t car_update(int16_t rx, int8_t steer, int8_t curv0,
+                          uint8_t speed, int16_t *drift) {
+    int16_t whole;
+    *drift += (int16_t)curv0 * speed;
+    /* truncate toward zero so left and right curves drift alike */
+    whole = (*drift < 0) ? -((-*drift) >> DRIFT_FP) : (*drift >> DRIFT_FP);
+    *drift -= whole << DRIFT_FP;
+    return rx + steer - whole;
+}
+
+static uint8_t car_offroad(int16_t rx) {
+    return rx < ROAD_L || rx > ROAD_R - CAR_W;
+}
+
+/* XOR a 3-byte pattern into the car's place in one row slot. */
+static void xor3(uint8_t *p, uint8_t a, uint8_t b, uint8_t c) {
+    p[0] ^= a; p[1] ^= b; p[2] ^= c;
+}
+
 #endif
