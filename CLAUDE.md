@@ -60,12 +60,13 @@ This protocol applies when ending a Beads implementation workflow. It is subordi
 
 ## Build & Test
 
-_Add your build and test commands here_
-
 ```bash
-# Example:
-# npm install
-# npm test
+./make.main.kts          # build every src/*.c into build/<name>.P (zcc +zx81)
+sh test/run_tests.sh     # Swerve logic tests on the host (cc) and an emulated Z80;
+                         # passes only if it prints "== tests OK =="
+sh test/bench.sh         # T-states per Swerve step of game logic on the Z80
+# Swerve frame-budget build: shows frames per 100 steps in the HUD
+zcc +zx81 -create-app -DMEASURE -o build/swerve_measure.bin src/swerve.c
 ```
 
 ## Architecture Overview
