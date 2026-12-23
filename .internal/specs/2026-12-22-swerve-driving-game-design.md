@@ -227,3 +227,17 @@ adjusted by playing.
   speed drops to 1 step per 2 frames. (2) Whether `base[]` with the one-sided line limit leaves
   enough room for curves that look dramatic. (3) Whether the scenery art shows road edges clearly
   enough to judge crashes against.
+
+## Planning updates (writing-plans, 2026-12-22)
+
+Measured with `z88dk-ticks` while prototyping. Full details are in
+`.internal/plans/2026-12-22-swerve-driving-game.md` under "Planning findings".
+
+- **Top speed is one step per 2 frames** (`STEP_FRAMES_MIN = 2`), the user's decision. Per-step
+  logic costs about 9,050 T-states, with `build_slopes` in Z80 assembly (about 4,200, compared with
+  about 24,900 in sccz80 C). Everything else stays in C.
+- The generator state is kept in `track_t`. Drift truncates toward zero, so left and right curves
+  behave the same.
+- When a newline moves away, the scenery byte under it is restored from a `const` art template.
+  `driver.c` erased that scenery permanently.
+- Curvature units are fixed: `FP = 6`, `CURV_MAX = 7`, `base_slope[k] = k`, `ROAD_L = 6`, `ROAD_R = 29`.
