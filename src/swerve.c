@@ -329,6 +329,8 @@ void main(void) {
     k_right = in_LookupKey('P');
     k_fast = in_LookupKey('Q');
     k_slow = in_LookupKey('A');
+    zx_text(hud, "DIST");                    /* HUD labels, written once */
+    zx_text(hud + HUD_LIVES - 6, "LIVES");
     last_frame = *FRAMES;
 
     new_game();
