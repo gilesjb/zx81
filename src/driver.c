@@ -18,6 +18,7 @@ zcc +zx81 -create-app -o build/driver.bin "$0"; exit
 #define U X(0x0a) // upper half grey
 #define D X(0x09) // bottom half grey
 #define A X(0x26) // 'A'
+#define E X(0x14) // '='
 #define LETTER(c) X(0x26 + (c - 'A'))
 
 #define SCREEN0 \
@@ -28,7 +29,7 @@ zcc +zx81 -create-app -o build/driver.bin "$0"; exit
     L _ _ _ _ _ _ _ _ _ _ _ _ _ _ D D _ _ _ _ _ _ _ _ _ _ _ _ _ D D \
     L _ _ _ _ _ _ _ _ _ _ _ _ _ _ U U _ _ _ _ _ _ _ _ _ _ _ _ _ U U \
     L _ _ _ _ _ _ _ _ G G G _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ G G G \
-    L _ _ D D D _ _ _ _ _ _ _ _ _ _ _ _ _ _ D A D _ _ _ _ _ _ D D D \
+    L _ _ D D D _ _ _ _ _ _ _ _ _ _ _ _ _ _ D E D _ _ _ _ _ _ D D D \
     L _ _ U U U _ _ _ _ _ _ _ _ _ _ _ _ _ _ B U B _ _ _ _ _ _ U U U
 
 #define SCREEN1 \
@@ -39,7 +40,7 @@ zcc +zx81 -create-app -o build/driver.bin "$0"; exit
     L _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ U U _ _ _ _ _ _ _ _ _ U U \
     L _ _ _ _ _ _ _ _ _ _ _ _ G G _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ G G \
     L _ _ _ _ _ _ D D D _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ D D D \
-    L _ _ _ _ _ _ U U U _ _ _ _ _ _ _ _ _ _ D A D _ _ _ _ _ _ U U U \
+    L _ _ _ _ _ _ U U U _ _ _ _ _ _ _ _ _ _ D E D _ _ _ _ _ _ U U U \
     L G G G _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ B U B _ _ _ _ _ _ G G G
 
 #define SCREEN2 \
@@ -50,7 +51,7 @@ zcc +zx81 -create-app -o build/driver.bin "$0"; exit
     L _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ G G _ _ _ _ _ _ _ _ _ _ _ G G \
     L _ _ _ _ _ _ _ _ _ _ D D _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ D D \
     L _ _ _ _ _ _ _ _ _ _ U U _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ U U \
-    L _ _ _ _ G G G _ _ _ _ _ _ _ _ _ _ _ _ D A D _ _ _ _ _ _ G G G \
+    L _ _ _ _ G G G _ _ _ _ _ _ _ _ _ _ _ _ D E D _ _ _ _ _ _ G G G \
     L _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ B U B _ _ _ _ _ _ _ _ _
 
 #define TOP L L L L L L L L L L L L L L L // Initial newline + 14 lines
@@ -128,8 +129,8 @@ void main() {
                 *(p_) = _;
                 *(pl) = L;
                 if (l == 7) {
-                    p_ += carxs[i]; *p_++ ^= D; *p_++ ^= A; *p_++ ^= D;
-                    pl += carx; *pl++ ^= D; *pl++ ^= A; *pl++ ^= D;
+                    p_ += carxs[i]; *p_++ ^= D; *p_++ ^= E; *p_++ ^= D;
+                    pl += carx; *pl++ ^= D; *pl++ ^= E; *pl++ ^= D;
                 } else if (l == 8) {
                     p_ += carxs[i]; *p_++ ^= B; *p_++ ^= U; *p_++ ^= B;
                     pl += carx; *pl++ ^= B; *pl++ ^= U; *pl++ ^= B;
