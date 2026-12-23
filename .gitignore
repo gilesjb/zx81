@@ -1,0 +1,11 @@
+build/
+.DS_Store
+.vscode/
+
+
+# Beads / Dolt files (added by bd init)
+.dolt/
+*.db
+.beads-credential-key
+.beads/
+*.gate.lock*
